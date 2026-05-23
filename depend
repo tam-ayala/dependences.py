@@ -1,0 +1,65 @@
+from fastapi import Query, HTTPPException
+from typing import Annotated
+
+def verify_clinic_token(api_key: Annotated[str, Query()] = ""):
+    if api_key !=  "clinica-segura-2026":
+        raise HTPPException(
+            status_code = 403,
+            detail = "Acceso denegado: api key invalid"
+        )
+ 
+
+from fastapi import APIrouter, HTTPException, Path, Query 
+from pydantic import BaseModel, field_validator
+from typing import Annotated
+
+router = APIrouter(
+    prefix="/clientes",
+    tags= ["clientes"]
+)
+
+db_clientes: list[dict] = []
+
+class ClienteCreate (BaseModel):
+    nombre = str
+    email = str
+    telefono = str
+
+    @field_validator("nombre")
+    @classmethod
+    def nombre_minimo(cls, v: str) -> str:
+        if len (v) < 3:
+            raise ValueError ("El nombre debe tener al menos 3 carácteres")
+        return v
+    
+    @field_validator("email")
+    @classmethod
+    def email_valido(cls, v: str) -> str:
+        if "@" not in v:
+            raise ValueError ("El mail debe contener @")
+        return v
+    
+    @field_validator("telefono")
+    @classmethod
+    def telefono_valido(cls, v: str) -> str: 
+        if not v.isdigit() or len() != 10:
+            raise ValueError ("El teléfono debe contener exactamnete 10 dígitos")
+        return v
+@router.post("/registro", status_code=201)
+async def registrar_cliente(cliente: Annotated[ClienteCreate, None]):
+    for c in db_clientes:
+        if c["email"] == cliente.email:
+            raise HTTPException(
+                status_code= 409,
+                detail=f"Ya existe un cliente con el email (cliente.email)"
+            )
+        
+nuevo = {
+    "id": len(db_clientes) + 1,
+    "nombre": cliente.nombre,
+    "email": cliente.email,
+    "telefono": cliente.telefono,
+
+}
+
+db_cliente.append()    
